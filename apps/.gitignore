@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+apps/*/node_modules/
+
+# env
+.env
+apps/*/.env
+apps/*/.env.*
+
+# builds
+dist/
+build/
+apps/*/dist/
+apps/*/build/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# misc
+.DS_Store
+Thumbs.db
