@@ -1,6 +1,13 @@
+node_modules/
+**/node_modules/
+
 # dependencies
 node_modules/
 apps/*/node_modules/
+**/node_modules/
+
+
+
 
 # env
 .env
