@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-    "build": "node_modules/.bin/tsc",
+    "build": "node node_modules/typescript/bin/tsc",
     "start": "node dist/server.js"
   },
   "keywords": [],
