@@ -20,7 +20,7 @@ applications:
   web:
     source:
       root: "apps/web"
-    type: "nodejs:18"
+    type: "nodejs:20"   # ✅ changed from 18 to 20
     variables:
       env:
         NPM_CONFIG_PRODUCTION: "false"
