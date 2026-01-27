@@ -7,3 +7,8 @@ dist/
 build/
 **/dist/
 **/build/
+# API compiled outputs (if TS outputs into project root)
+apps/api/**/*.js
+apps/api/**/*.js.map
+apps/api/**/*.d.ts
+apps/api/**/*.d.ts.map

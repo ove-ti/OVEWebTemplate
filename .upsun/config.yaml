@@ -1,40 +1,45 @@
 applications:
   api:
     source:
-      root: apps/api
-    type: nodejs:18
+      root: "apps/api"
+    type: "nodejs:18"
     variables:
       env:
-        NODE_ENV: development
-    build:
-      flavor: none
+        NPM_CONFIG_PRODUCTION: "false"
+    hooks:
+      build: |
+        npm ci --include=dev
+        npm run build
     web:
       commands:
-        start: npm start
+        start: "npm start"
       locations:
         "/":
           passthru: true
-    hooks:
-      build: npm run build
+
   web:
     source:
-      root: apps/web
-    type: nodejs:18
-    build:
-      flavor: none
+      root: "apps/web"
+    type: "nodejs:18"
+    variables:
+      env:
+        NPM_CONFIG_PRODUCTION: "false"
+    hooks:
+      build: |
+        npm ci --include=dev
+        npm run build
     web:
-      commands:
-        start: npm start
       locations:
         "/":
-          passthru: true
-    hooks:
-      build: npm run build
+          root: "dist"
+          passthru: "/index.html"
+          index:
+            - "index.html"
 
 routes:
   "https://{default}/":
     type: upstream
     upstream: "web:http"
-  "https://{default}/api":
+  "https://{default}/api/":
     type: upstream
     upstream: "api:http"
