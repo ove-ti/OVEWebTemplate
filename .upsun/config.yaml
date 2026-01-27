@@ -3,6 +3,9 @@ applications:
     source:
       root: apps/api
     type: nodejs:18
+    variables:
+      env:
+        NODE_ENV: development
     build:
       flavor: none
     web:
