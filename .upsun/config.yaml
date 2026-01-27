@@ -1,0 +1,37 @@
+applications:
+  api:
+    source:
+      root: apps/api
+    type: nodejs:18
+    build:
+      flavor: none
+    web:
+      commands:
+        start: npm start
+      locations:
+        "/":
+          passthru: true
+    hooks:
+      build: npm run build
+  web:
+    source:
+      root: apps/web
+    type: nodejs:18
+    build:
+      flavor: none
+    web:
+      commands:
+        start: npm start
+      locations:
+        "/":
+          passthru: true
+    hooks:
+      build: npm run build
+
+routes:
+  "https://{default}/":
+    type: upstream
+    upstream: "web:http"
+  "https://{default}/api":
+    type: upstream
+    upstream: "api:http"
