@@ -3,14 +3,20 @@ applications:
     source:
       root: "apps/api"
     type: "nodejs:18"
+
+    relationships:
+      database: "db:postgresql"
+
     variables:
       env:
         NPM_CONFIG_PRODUCTION: "false"
         CORS_ORIGIN: "https://{default}"
+
     hooks:
       build: |
         npm ci --include=dev
         npm run build
+
     web:
       commands:
         start: "npm start"
@@ -21,14 +27,16 @@ applications:
   web:
     source:
       root: "apps/web"
-    type: "nodejs:20"   # ✅ changed from 18 to 20
+    type: "nodejs:20"
     variables:
       env:
         NPM_CONFIG_PRODUCTION: "false"
+
     hooks:
       build: |
         npm ci --include=dev
         npm run build
+
     web:
       locations:
         "/":
@@ -36,6 +44,10 @@ applications:
           passthru: "/index.html"
           index:
             - "index.html"
+
+services:
+  db:
+    type: "postgresql:16"
 
 routes:
   "https://{default}/":
@@ -45,4 +57,3 @@ routes:
   "https://api.{default}/":
     type: upstream
     upstream: "api:http"
-
