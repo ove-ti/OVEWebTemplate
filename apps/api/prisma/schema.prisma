@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String    @id @default(uuid())
+
+  // Identity
+  email        String    @unique
+  username     String?   @unique
+
+  // Authentication
+  passwordHash String
+
+  // Account state
+  isActive     Boolean   @default(true)
+
+  // Duo MFA
+  duoUserId    String?   @unique
+  mfaEnabled   Boolean   @default(true)
+
+  // Auditing
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Authorization
+  roles        UserRole[]
+}
+
+model Role {
+  id    Int        @id @default(autoincrement())
+  name  String     @unique
+
+  users UserRole[]
+}
+
+model UserRole {
+  userId String
+  roleId Int
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
