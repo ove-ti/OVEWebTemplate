@@ -1,19 +1,20 @@
-import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 export default function App() {
-  const [health, setHealth] = useState<string>("loading...");
-
-  useEffect(() => {
-    fetch("http://localhost:3001/health")
-      .then((r) => r.json())
-      .then((data) => setHealth(JSON.stringify(data)))
-      .catch(() => setHealth("API not reachable"));
-  }, []);
-
   return (
-    <div style={{ padding: 24 }}>
-      <h1>Web</h1>
-      <p>API health: {health}</p>
+    <div className="min-h-screen flex items-center justify-center bg-muted">
+      <Card className="w-96">
+        <CardHeader>
+          <CardTitle>Login</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Input placeholder="Email" />
+          <Input type="password" placeholder="Password" />
+          <Button className="w-full">Sign in</Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }
