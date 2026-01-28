@@ -2,7 +2,7 @@ applications:
   api:
     source:
       root: "apps/api"
-    type: "nodejs:18"
+    type: "nodejs:20"
 
     relationships:
       database: "db:postgresql"
