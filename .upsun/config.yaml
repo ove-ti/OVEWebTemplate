@@ -6,6 +6,7 @@ applications:
     variables:
       env:
         NPM_CONFIG_PRODUCTION: "false"
+        CORS_ORIGIN: "https://{default}"
     hooks:
       build: |
         npm ci --include=dev
@@ -40,6 +41,8 @@ routes:
   "https://{default}/":
     type: upstream
     upstream: "web:http"
-  "https://{default}/api/":
+
+  "https://api.{default}/":
     type: upstream
     upstream: "api:http"
+
