@@ -14,7 +14,10 @@ applications:
 
     hooks:
       build: |
+        export DATABASE_URL="$(node -e "const r=JSON.parse(Buffer.from(process.env.PLATFORM_RELATIONSHIPS,'base64').toString('utf8')); const d=r.database[0]; const db=String(d.path||'').replace(/^\\//,''); console.log('postgresql://'+d.username+':'+d.password+'@'+d.host+':'+d.port+'/'+db);")"
         npm ci --include=dev
+        npx prisma generate
+        npx prisma migrate deploy
         npm run build
 
     web:
