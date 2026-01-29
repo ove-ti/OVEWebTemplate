@@ -14,12 +14,14 @@ applications:
 
     hooks:
       build: |
-        export DATABASE_URL="$(node -e "const r=JSON.parse(Buffer.from(process.env.PLATFORM_RELATIONSHIPS,'base64').toString('utf8')); const d=r.database[0]; const db=String(d.path||'').replace(/^\\//,''); console.log('postgresql://'+d.username+':'+d.password+'@'+d.host+':'+d.port+'/'+db);")"
         npm ci --include=dev
         npx prisma generate
+        npm run build
+
+      deploy: |
+        export DATABASE_URL="$(node -e "const r=JSON.parse(Buffer.from(process.env.PLATFORM_RELATIONSHIPS,'base64').toString('utf8')); const d=r.database[0]; const db=String(d.path||'').replace(/^\\//,''); console.log('postgresql://'+d.username+':'+d.password+'@'+d.host+':'+d.port+'/'+db);")"
         npx prisma migrate deploy
         npx prisma db seed
-        npm run build
 
     web:
       commands:
@@ -32,6 +34,7 @@ applications:
     source:
       root: "apps/web"
     type: "nodejs:20"
+
     variables:
       env:
         NPM_CONFIG_PRODUCTION: "false"
