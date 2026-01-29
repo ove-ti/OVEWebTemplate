@@ -19,7 +19,9 @@ applications:
         npm run build
 
       deploy: |
+        set -e
         export DATABASE_URL="$(node -e "const r=JSON.parse(Buffer.from(process.env.PLATFORM_RELATIONSHIPS,'base64').toString('utf8')); const d=r.database[0]; const db=String(d.path||'').replace(/^\\//,''); console.log('postgresql://'+d.username+':'+d.password+'@'+d.host+':'+d.port+'/'+db);")"
+        npx prisma migrate resolve --rolled-back 000_init
         npx prisma migrate deploy
         npx prisma db seed
 
