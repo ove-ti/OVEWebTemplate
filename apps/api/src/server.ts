@@ -1,49 +1,39 @@
 import express from "express";
 import cors from "cors";
 import "dotenv/config";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "./db/prisma";
 
 const app = express();
-const prisma = new PrismaClient();
 
 /**
  * CORS setup
  * - Local dev: allow localhost:5173
- * - Upsun: allow main domain via env var
+ * - Allow any *.platformsh.site (Upsun temp domains)
+ * - Optionally allow extra origins via CORS_ORIGIN="https://a.com,https://b.com"
  */
-const allowedOrigins = [
-  "http://localhost:5173",
-  ...(process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(",").map(o => o.trim())
-    : [])
-];
+const extraOrigins = (process.env.CORS_ORIGIN ?? "")
+  .split(",")
+  .map(s => s.trim())
+  .filter(Boolean);
 
 app.use(cors({
   origin: (origin, callback) => {
-    // allow server-to-server or curl requests
     if (!origin) return callback(null, true);
 
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
+    const isLocal = origin === "http://localhost:5173";
+    const isUpsunTemp = /^https:\/\/.*\.platformsh\.site$/i.test(origin);
+    const isExtra = extraOrigins.includes(origin);
 
-    callback(new Error(`CORS blocked for origin: ${origin}`));
-  }
+    if (isLocal || isUpsunTemp || isExtra) return callback(null, true);
+
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
+  },
 }));
 
 app.use(express.json());
 
-/**
- * Health check
- */
-app.get("/health", (_req, res) => {
-  res.json({ ok: true });
-});
+app.get("/health", (_req, res) => res.json({ ok: true }));
 
-/**
- * 🔍 Database overview (temporary admin endpoint)
- * Later we’ll protect this with auth + SystemAdmin role
- */
 app.get("/admin/db/overview", async (_req, res) => {
   try {
     const [userCount, roleCount, userRoleCount] = await Promise.all([
@@ -65,23 +55,14 @@ app.get("/admin/db/overview", async (_req, res) => {
     });
 
     res.json({
-      counts: {
-        users: userCount,
-        roles: roleCount,
-        userRoles: userRoleCount,
-      },
+      counts: { users: userCount, roles: roleCount, userRoles: userRoleCount },
       latestUsers,
     });
   } catch (err: any) {
     console.error(err);
-    res.status(500).json({
-      error: "Failed to load DB overview",
-      details: err?.message,
-    });
+    res.status(500).json({ error: err?.message ?? "Failed to load DB overview" });
   }
 });
 
 const port = process.env.PORT ? Number(process.env.PORT) : 3001;
-app.listen(port, () => {
-  console.log(`API running on port ${port}`);
-});
+app.listen(port, () => console.log(`API running on port ${port}`));
