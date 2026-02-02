@@ -17,7 +17,7 @@ const extraOrigins = (process.env.CORS_ORIGIN ?? "")
   .map(s => s.trim())
   .filter(Boolean);
 
-const appBaseOrigin = (process.env.APP_BASE_URL ?? "").trim();
+const appBaseOrigin = (process.env.APP_BASE_URL ?? "").trim().replace(/\/$/, "");
 if (appBaseOrigin) {
   extraOrigins.push(appBaseOrigin);
 }
