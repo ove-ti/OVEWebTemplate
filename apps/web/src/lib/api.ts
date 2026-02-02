@@ -6,7 +6,21 @@ export type AuthUser = {
   createdAt: string;
 };
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3001";
+function resolveApiBase(): string {
+  const envBase = import.meta.env.VITE_API_URL;
+  if (envBase && envBase.trim() !== "") return envBase;
+
+  if (typeof window === "undefined") return "http://localhost:3001";
+
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") {
+    return "http://localhost:3001";
+  }
+
+  return `${window.location.protocol}//api.${host}`;
+}
+
+const API_BASE = resolveApiBase();
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
