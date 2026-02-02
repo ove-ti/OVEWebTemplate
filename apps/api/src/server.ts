@@ -14,12 +14,26 @@ app.set("trust proxy", 1);
  */
 const extraOrigins = (process.env.CORS_ORIGIN ?? "")
   .split(",")
-  .map(s => s.trim())
+  .map(s => s.trim().replace(/\/$/, ""))
   .filter(Boolean);
 
 const appBaseOrigin = (process.env.APP_BASE_URL ?? "").trim().replace(/\/$/, "");
 if (appBaseOrigin) {
   extraOrigins.push(appBaseOrigin);
+}
+
+const originSuffixes = (process.env.CORS_ORIGIN_SUFFIX ?? "")
+  .split(",")
+  .map(s => s.trim().replace(/^\./, "").toLowerCase())
+  .filter(Boolean);
+
+function originMatchesSuffix(origin: string): boolean {
+  try {
+    const host = new URL(origin).hostname.toLowerCase();
+    return originSuffixes.some(suffix => host === suffix || host.endsWith(`.${suffix}`));
+  } catch {
+    return false;
+  }
 }
 
 app.use(cors({
@@ -29,8 +43,9 @@ app.use(cors({
     const isLocal = origin === "http://localhost:5173";
     const isUpsunTemp = /^https:\/\/.*\.platformsh\.site$/i.test(origin);
     const isExtra = extraOrigins.includes(origin);
+    const isSuffix = originMatchesSuffix(origin);
 
-    if (isLocal || isUpsunTemp || isExtra) {
+    if (isLocal || isUpsunTemp || isExtra || isSuffix) {
       return callback(null, true);
     }
 
