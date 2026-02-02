@@ -12,3 +12,4 @@ apps/api/**/*.js
 apps/api/**/*.js.map
 apps/api/**/*.d.ts
 apps/api/**/*.d.ts.map
+!apps/api/src/types/**/*.d.ts
