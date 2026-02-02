@@ -1,6 +1,25 @@
 import express from "express";
 import cors from "cors";
-import "dotenv/config";
+import fs from "fs";
+import path from "path";
+import dotenv from "dotenv";
+
+const envPaths = [
+  path.resolve(process.cwd(), ".env"),
+  path.resolve(process.cwd(), "apps/api/.env"),
+  path.resolve(__dirname, "../.env"),
+];
+let loadedEnvPath: string | null = null;
+for (const envPath of envPaths) {
+  if (fs.existsSync(envPath)) {
+    dotenv.config({ path: envPath, override: true });
+    loadedEnvPath = envPath;
+    break;
+  }
+}
+if (loadedEnvPath) {
+  process.env.ENV_PATH_LOADED = loadedEnvPath;
+}
 import authRoutes from "./routes/authRoutes";
 
 const app = express();
@@ -12,14 +31,29 @@ app.set("trust proxy", 1);
  * - Allow any *.platformsh.site (Upsun temp domains)
  * - Optionally allow extra origins via CORS_ORIGIN="https://a.com,https://b.com"
  */
+function normalizeOrigin(origin: string): string {
+  try {
+    const url = new URL(origin);
+    const isDefaultPort =
+      (url.protocol === "https:" && url.port === "443") ||
+      (url.protocol === "http:" && url.port === "80") ||
+      url.port === "";
+    const portPart = isDefaultPort ? "" : `:${url.port}`;
+    return `${url.protocol}//${url.hostname}${portPart}`;
+  } catch {
+    return origin.replace(/\/$/, "");
+  }
+}
+
 const extraOrigins = (process.env.CORS_ORIGIN ?? "")
   .split(",")
-  .map(s => s.trim().replace(/\/$/, ""))
-  .filter(Boolean);
+  .map(s => s.trim())
+  .filter(Boolean)
+  .map(normalizeOrigin);
 
-const appBaseOrigin = (process.env.APP_BASE_URL ?? "").trim().replace(/\/$/, "");
-if (appBaseOrigin) {
-  extraOrigins.push(appBaseOrigin);
+const appBaseOriginRaw = (process.env.APP_BASE_URL ?? "").trim();
+if (appBaseOriginRaw) {
+  extraOrigins.push(normalizeOrigin(appBaseOriginRaw));
 }
 
 const originSuffixes = (process.env.CORS_ORIGIN_SUFFIX ?? "")
@@ -40,10 +74,11 @@ app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
 
-    const isLocal = origin === "http://localhost:5173";
-    const isUpsunTemp = /^https:\/\/.*\.platformsh\.site$/i.test(origin);
-    const isExtra = extraOrigins.includes(origin);
-    const isSuffix = originMatchesSuffix(origin);
+    const normalizedOrigin = normalizeOrigin(origin);
+    const isLocal = normalizedOrigin === "http://localhost:5173";
+    const isUpsunTemp = /^https:\/\/.*\.platformsh\.site$/i.test(normalizedOrigin);
+    const isExtra = extraOrigins.includes(normalizedOrigin);
+    const isSuffix = originMatchesSuffix(normalizedOrigin);
 
     if (isLocal || isUpsunTemp || isExtra || isSuffix) {
       return callback(null, true);
