@@ -4,6 +4,7 @@ import "dotenv/config";
 import authRoutes from "./routes/authRoutes";
 
 const app = express();
+app.set("trust proxy", 1);
 
 /**
  * CORS setup
@@ -15,6 +16,11 @@ const extraOrigins = (process.env.CORS_ORIGIN ?? "")
   .split(",")
   .map(s => s.trim())
   .filter(Boolean);
+
+const appBaseOrigin = (process.env.APP_BASE_URL ?? "").trim();
+if (appBaseOrigin) {
+  extraOrigins.push(appBaseOrigin);
+}
 
 app.use(cors({
   origin: (origin, callback) => {
