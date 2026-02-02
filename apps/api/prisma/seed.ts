@@ -1,23 +1,32 @@
+/// <reference types="node" />
+import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import crypto from "crypto";
+import { hashPassword } from "../src/utils/password";
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is not set.");
+function getDatabaseUrl(): string {
+  if (process.env.DATABASE_URL && process.env.DATABASE_URL.trim() !== "") {
+    return process.env.DATABASE_URL.trim();
+  }
+
+  const relB64 = process.env.PLATFORM_RELATIONSHIPS;
+  if (!relB64) {
+    throw new Error("No DATABASE_URL and no PLATFORM_RELATIONSHIPS found.");
+  }
+
+  const rel = JSON.parse(Buffer.from(relB64, "base64").toString("utf8"));
+  const d = rel.database?.[0];
+  if (!d) throw new Error("PLATFORM_RELATIONSHIPS does not contain 'database'.");
+
+  const dbName = String(d.path || "").replace(/^\//, "");
+  return `postgresql://${encodeURIComponent(d.username)}:${encodeURIComponent(d.password)}@${d.host}:${d.port}/${dbName}`;
 }
 
-const adapter = new PrismaPg({ connectionString: databaseUrl });
+const adapter = new PrismaPg({ connectionString: getDatabaseUrl() });
 const prisma = new PrismaClient({ adapter });
 
-function hashPassword(password: string) {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.pbkdf2Sync(password, salt, 120000, 32, "sha256").toString("hex");
-  return `${salt}:${hash}`;
-}
-
 async function main() {
-  const adminEmail = process.env.SEED_ADMIN_EMAIL || "admin@example.com";
+  const adminEmail = process.env.SEED_ADMIN_EMAIL || "admin2@example.com";
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || "ChangeMe123!";
 
   const role = await prisma.role.upsert({
@@ -26,12 +35,13 @@ async function main() {
     create: { name: "SystemAdmin" },
   });
 
+  const passwordHash = await hashPassword(adminPassword);
   const user = await prisma.user.upsert({
     where: { email: adminEmail },
-    update: { isActive: true },
+    update: { isActive: true, passwordHash },
     create: {
       email: adminEmail,
-      passwordHash: hashPassword(adminPassword),
+      passwordHash,
       isActive: true,
       mfaEnabled: true,
     },
@@ -48,6 +58,9 @@ async function main() {
 
 main()
   .catch((e) => {
+    if (e?.code === "ECONNREFUSED") {
+      console.error("Database connection refused. Ensure your Upsun tunnel is running and DATABASE_URL points to it.");
+    }
     console.error(e);
     process.exit(1);
   })

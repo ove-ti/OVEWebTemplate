@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import "dotenv/config";
+import authRoutes from "./routes/authRoutes";
 
 const app = express();
 
@@ -17,7 +18,6 @@ const extraOrigins = (process.env.CORS_ORIGIN ?? "")
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow server-to-server / curl
     if (!origin) return callback(null, true);
 
     const isLocal = origin === "http://localhost:5173";
@@ -30,9 +30,12 @@ app.use(cors({
 
     return callback(new Error(`CORS blocked for origin: ${origin}`));
   },
+  credentials: true,
 }));
 
 app.use(express.json());
+
+app.use("/auth", authRoutes);
 
 /**
  * Block ALL admin routes explicitly

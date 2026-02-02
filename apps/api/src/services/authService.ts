@@ -14,7 +14,6 @@ export const authService = {
   async login(email: string, password: string) {
     const user = await authRepo.findUserByEmail(email);
 
-    // Don't leak whether email exists
     if (!user || !user.isActive) {
       throw new AuthError("Invalid email or password");
     }
@@ -35,6 +34,18 @@ export const authService = {
         mfaEnabled: user.mfaEnabled,
         createdAt: user.createdAt,
       },
+    };
+  },
+
+  async getUserById(id: string) {
+    const user = await authRepo.findUserById(id);
+    if (!user) return null;
+    return {
+      id: user.id,
+      email: user.email,
+      isActive: user.isActive,
+      mfaEnabled: user.mfaEnabled,
+      createdAt: user.createdAt,
     };
   },
 };
