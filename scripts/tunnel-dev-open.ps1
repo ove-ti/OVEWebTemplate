@@ -1,10 +1,16 @@
 param(
-  [string]$PlatformExe = "C:\\Users\\mkashefi\\Downloads\\platform_5.9.0_windows_amd64\\platform.exe",
+  [string]$PlatformExe = "",
   [string]$Project = "yu6oowho2sg2g",
   [string]$Environment = "main",
+  [string]$App = "api",
   [int]$Port = 30001,
   [string]$DatabaseUrl = ""
 )
+
+if (-not $PlatformExe -or $PlatformExe.Trim() -eq "") {
+  $repoRoot = Split-Path -Parent $PSScriptRoot
+  $PlatformExe = Join-Path $repoRoot "tools\\platform.exe"
+}
 
 if (-not $DatabaseUrl -or $DatabaseUrl.Trim() -eq "") {
   $DatabaseUrl = "postgresql://main:main@127.0.0.1:$Port/main?schema=public"
@@ -14,9 +20,14 @@ if (-not (Test-Path $PlatformExe)) {
   throw "platform.exe not found at: $PlatformExe"
 }
 
-& $PlatformExe tunnel:close --all --project $Project --environment $Environment | Out-Host
+$env:PLATFORMSH_CLI_NO_INTERACTION = "1"
+& $PlatformExe tunnel:close --all --project $Project --environment $Environment --yes --no-interaction | Out-Host
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "No existing tunnels to close (continuing)."
+  $global:LASTEXITCODE = 0
+}
 
-$tunnelCmd = "& `"$PlatformExe`" tunnel:single --port $Port --project $Project --environment $Environment --relationship database"
+$tunnelCmd = "& `"$PlatformExe`" tunnel:single --port $Port --project $Project --environment $Environment --app $App --relationship database --yes --no-interaction"
 Start-Process powershell -ArgumentList "-NoExit", "-Command", $tunnelCmd | Out-Null
 
 $ready = $false
