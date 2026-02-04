@@ -1,10 +1,27 @@
 param(
-  [string]$PlatformExe = "C:\\Users\\mkashefi\\Downloads\\platform_5.9.0_windows_amd64\\platform.exe",
+  [string]$PlatformExe = "",
   [string]$Project = "yu6oowho2sg2g",
   [string]$Environment = "main",
   [int]$Port = 30001,
   [string]$DatabaseUrl = ""
 )
+
+if (-not $PlatformExe -or $PlatformExe.Trim() -eq "") {
+  if ($env:PLATFORM_EXE -and $env:PLATFORM_EXE.Trim() -ne "") {
+    $PlatformExe = $env:PLATFORM_EXE
+  } else {
+    $repoRoot = Split-Path -Parent $PSScriptRoot
+    $candidate = Join-Path $repoRoot "tools\\platform.exe"
+    if (Test-Path $candidate) {
+      $PlatformExe = $candidate
+    } else {
+      $cmd = Get-Command platform.exe -ErrorAction SilentlyContinue
+      if ($cmd) {
+        $PlatformExe = $cmd.Source
+      }
+    }
+  }
+}
 
 if (-not $DatabaseUrl -or $DatabaseUrl.Trim() -eq "") {
   $DatabaseUrl = "postgresql://main:main@127.0.0.1:$Port/main?schema=public"
