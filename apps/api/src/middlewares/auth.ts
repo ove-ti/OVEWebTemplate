@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
+import { authRepo } from "../repos/authRepo";
 import { verifyToken } from "../utils/jwt";
 
 const AUTH_COOKIE = "auth_token";
@@ -20,14 +21,22 @@ export function getTokenFromRequest(req: Request): string | null {
   return getCookieValue(req.headers.cookie, AUTH_COOKIE);
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
+export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const token = getTokenFromRequest(req);
   if (!token) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
   try {
-    req.user = verifyToken<{ userId: string }>(token);
+    const payload = verifyToken<{ userId: string; mfa?: boolean }>(token);
+    const user = await authRepo.findUserById(payload.userId);
+    if (!user || !user.isActive) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    if (user.mfaEnabled && payload.mfa !== true) {
+      return res.status(401).json({ error: "MFA required" });
+    }
+    req.user = { userId: payload.userId };
     return next();
   } catch {
     return res.status(401).json({ error: "Unauthorized" });

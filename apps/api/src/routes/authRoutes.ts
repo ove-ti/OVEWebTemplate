@@ -11,6 +11,7 @@ const router = Router();
 router.post("/login", authController.login);
 router.post("/logout", authController.logout);
 router.get("/me", requireAuth, authController.me);
+router.get("/duo/callback", authController.duoCallback);
 router.post("/change-password", requireAuth, authController.changePassword);
 
 /**

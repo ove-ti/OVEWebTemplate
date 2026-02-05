@@ -7,6 +7,10 @@ export type AuthUser = {
   createdAt: string;
 };
 
+export type LoginResponse =
+  | { user: AuthUser }
+  | { mfaRequired: true; authUrl: string };
+
 function resolveApiBase(): string {
   const envBase = import.meta.env.VITE_API_URL;
   if (envBase && envBase.trim() !== "") return envBase;
@@ -48,7 +52,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export function login(email: string, password: string) {
-  return request<{ user: AuthUser }>("/auth/login", {
+  return request<LoginResponse>("/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
   });
