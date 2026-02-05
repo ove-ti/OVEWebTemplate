@@ -3,6 +3,7 @@ export type AuthUser = {
   email: string;
   isActive: boolean;
   mfaEnabled: boolean;
+  mustChangePassword: boolean;
   createdAt: string;
 };
 
@@ -59,4 +60,11 @@ export function logout() {
 
 export function getMe() {
   return request<{ user: AuthUser }>("/auth/me");
+}
+
+export function changePassword(currentPassword: string, newPassword: string) {
+  return request<{ ok: boolean }>("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
 }

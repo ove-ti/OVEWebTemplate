@@ -15,6 +15,7 @@ model User {
 
   // Authentication
   passwordHash String
+  mustChangePassword Boolean @default(false)
 
   // Account state
   isActive     Boolean   @default(true)

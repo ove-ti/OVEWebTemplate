@@ -1,6 +1,6 @@
 import { authRepo } from "../repos/authRepo";
 import { signToken } from "../utils/jwt";
-import { verifyPassword } from "../utils/password";
+import { hashPassword, verifyPassword } from "../utils/password";
 
 export class AuthError extends Error {
   status = 401;
@@ -32,6 +32,7 @@ export const authService = {
         email: user.email,
         isActive: user.isActive,
         mfaEnabled: user.mfaEnabled,
+        mustChangePassword: user.mustChangePassword,
         createdAt: user.createdAt,
       },
     };
@@ -45,7 +46,23 @@ export const authService = {
       email: user.email,
       isActive: user.isActive,
       mfaEnabled: user.mfaEnabled,
+      mustChangePassword: user.mustChangePassword,
       createdAt: user.createdAt,
     };
+  },
+
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+    const user = await authRepo.findUserById(userId);
+    if (!user || !user.isActive) {
+      throw new AuthError("Unauthorized");
+    }
+
+    const ok = await verifyPassword(currentPassword, user.passwordHash);
+    if (!ok) {
+      throw new AuthError("Invalid password");
+    }
+
+    const newHash = await hashPassword(newPassword);
+    await authRepo.updateUserPassword(user.id, newHash, false);
   },
 };

@@ -74,7 +74,11 @@ export const authController = {
       return res.json({ user: result.user });
     } catch (err: any) {
       const msg = err?.message ?? "Login failed";
-      if (err instanceof AuthError || msg.toLowerCase().includes("invalid")) {
+      const lower = msg.toLowerCase();
+      if (lower.includes("password change required")) {
+        return res.status(403).json({ error: "Password change required" });
+      }
+      if (err instanceof AuthError || lower.includes("invalid")) {
         return res.status(401).json({ error: "Invalid credentials" });
       }
       console.error(err);
@@ -104,6 +108,31 @@ export const authController = {
   logout: async (_req: Request, res: Response) => {
     clearAuthCookie(res);
     return res.json({ ok: true });
+  },
+
+  changePassword: async (req: Request, res: Response) => {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { currentPassword, newPassword } = req.body ?? {};
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ error: "Current and new password are required" });
+      }
+
+      await authService.changePassword(userId, currentPassword, newPassword);
+      clearAuthCookie(res);
+      return res.json({ ok: true });
+    } catch (err: any) {
+      const msg = err?.message ?? "Password change failed";
+      if (err instanceof AuthError || msg.toLowerCase().includes("invalid")) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+      console.error(err);
+      return res.status(500).json({ error: msg });
+    }
   },
 };
 
