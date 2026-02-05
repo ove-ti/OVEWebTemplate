@@ -4,21 +4,29 @@ import fs from "fs";
 import path from "path";
 import dotenv from "dotenv";
 
-const envPaths = [
-  path.resolve(process.cwd(), ".env"),
-  path.resolve(process.cwd(), "apps/api/.env"),
-  path.resolve(__dirname, "../.env"),
-];
-let loadedEnvPath: string | null = null;
-for (const envPath of envPaths) {
-  if (fs.existsSync(envPath)) {
-    dotenv.config({ path: envPath, override: true });
-    loadedEnvPath = envPath;
-    break;
+const isPlatformEnv = Boolean(
+  process.env.PLATFORM_PROJECT ||
+    process.env.PLATFORM_ENVIRONMENT ||
+    process.env.PLATFORM_RELATIONSHIPS
+);
+
+if (!isPlatformEnv) {
+  const envPaths = [
+    path.resolve(process.cwd(), ".env"),
+    path.resolve(process.cwd(), "apps/api/.env"),
+    path.resolve(__dirname, "../.env"),
+  ];
+  let loadedEnvPath: string | null = null;
+  for (const envPath of envPaths) {
+    if (fs.existsSync(envPath)) {
+      dotenv.config({ path: envPath, override: true });
+      loadedEnvPath = envPath;
+      break;
+    }
   }
-}
-if (loadedEnvPath) {
-  process.env.ENV_PATH_LOADED = loadedEnvPath;
+  if (loadedEnvPath) {
+    process.env.ENV_PATH_LOADED = loadedEnvPath;
+  }
 }
 import authRoutes from "./routes/authRoutes";
 
