@@ -115,7 +115,7 @@ export const authController = {
 
       const result = await authService.login(email, password);
 
-      if ("mfaRequired" in result && result.mfaRequired) {
+      if (result.mfaRequired) {
         clearAuthCookie(res);
         setMfaCookie(res, result.mfaToken);
         return res.json({ mfaRequired: true, authUrl: result.authUrl });

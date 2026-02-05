@@ -12,7 +12,24 @@ export class AuthError extends Error {
 }
 
 export const authService = {
-  async login(email: string, password: string) {
+  async login(
+    email: string,
+    password: string
+  ): Promise<
+    | { mfaRequired: true; authUrl: string; mfaToken: string }
+    | {
+        mfaRequired: false;
+        token: string;
+        user: {
+          id: string;
+          email: string;
+          isActive: boolean;
+          mfaEnabled: boolean;
+          mustChangePassword: boolean;
+          createdAt: Date;
+        };
+      }
+  > {
     const user = await authRepo.findUserByEmail(email);
 
     if (!user || !user.isActive) {
@@ -48,16 +65,13 @@ export const authService = {
         getDuoPreauthExpiresIn()
       );
 
-      return {
-        mfaRequired: true,
-        authUrl,
-        mfaToken,
-      };
+      return { mfaRequired: true, authUrl, mfaToken };
     }
 
     const token = signToken({ userId: user.id, mfa: true });
 
     return {
+      mfaRequired: false,
       token,
       user: {
         id: user.id,
