@@ -42,7 +42,7 @@ export default function App() {
     setSuccess(null);
     try {
       const data = await login(email, password);
-      if ("mfaRequired" in data && data.mfaRequired) {
+      if (data.mfaRequired) {
         setPassword("");
         window.location.href = data.authUrl;
         return;

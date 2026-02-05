@@ -8,7 +8,7 @@ export type AuthUser = {
 };
 
 export type LoginResponse =
-  | { user: AuthUser }
+  | { mfaRequired: false; user: AuthUser }
   | { mfaRequired: true; authUrl: string };
 
 function resolveApiBase(): string {
